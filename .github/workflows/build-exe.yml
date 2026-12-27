@@ -40,14 +40,22 @@ jobs:
           Test-Path "build_assets\platform-tools\adb.exe"
 
       - name: Build phone.exe with bundled adb.exe
+        shell: pwsh
         env:
           PYTHONPATH: src
         run: |
-          pyinstaller --noconfirm --onefile --windowed --paths src --name phone ^
-            --add-binary "build_assets/platform-tools/adb.exe;platform-tools" ^
-            --add-binary "build_assets/platform-tools/AdbWinApi.dll;platform-tools" ^
-            --add-binary "build_assets/platform-tools/AdbWinUsbApi.dll;platform-tools" ^
-            src/phone_app/main.py
+          $pyArgs = @(
+            "--noconfirm",
+            "--onefile",
+            "--windowed",
+            "--paths", "src",
+            "--name", "phone",
+            "--add-binary", "build_assets/platform-tools/adb.exe;platform-tools",
+            "--add-binary", "build_assets/platform-tools/AdbWinApi.dll;platform-tools",
+            "--add-binary", "build_assets/platform-tools/AdbWinUsbApi.dll;platform-tools",
+            "src/phone_app/main.py"
+          )
+          pyinstaller @pyArgs
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
