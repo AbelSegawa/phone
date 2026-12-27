@@ -20,6 +20,7 @@ def get_adb_path() -> str:
 
     repo_root = Path(__file__).resolve().parents[2]
     candidates.extend([
+        repo_root / "build_assets" / "platform-tools" / "adb.exe",
         repo_root / "assets" / "platform-tools" / "adb.exe",
         repo_root / "platform-tools" / "adb.exe",
     ])
