@@ -1,0 +1,62 @@
+name: Build phone.exe
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Download Android platform-tools (Windows)
+        shell: pwsh
+        run: |
+          $zipPath = "$env:RUNNER_TEMP\platform-tools.zip"
+          $extractDir = "$env:RUNNER_TEMP\pt"
+          Invoke-WebRequest -Uri "https://dl.google.com/android/repository/platform-tools-latest-windows.zip" -OutFile $zipPath
+          Expand-Archive -Path $zipPath -DestinationPath $extractDir -Force
+
+          New-Item -ItemType Directory -Force -Path "build_assets\platform-tools" | Out-Null
+          Copy-Item "$extractDir\platform-tools\adb.exe" "build_assets\platform-tools\"
+          Copy-Item "$extractDir\platform-tools\AdbWinApi.dll" "build_assets\platform-tools\"
+          Copy-Item "$extractDir\platform-tools\AdbWinUsbApi.dll" "build_assets\platform-tools\"
+
+          Test-Path "build_assets\platform-tools\adb.exe"
+
+      - name: Build phone.exe with bundled adb.exe
+        env:
+          PYTHONPATH: src
+        run: |
+          pyinstaller --noconfirm --onefile --windowed --paths src --name phone ^
+            --add-binary "build_assets/platform-tools/adb.exe;platform-tools" ^
+            --add-binary "build_assets/platform-tools/AdbWinApi.dll;platform-tools" ^
+            --add-binary "build_assets/platform-tools/AdbWinUsbApi.dll;platform-tools" ^
+            src/phone_app/main.py
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: phone-windows-exe
+          path: dist/phone.exe
+
+      - name: Publish GitHub Release on tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/phone.exe
