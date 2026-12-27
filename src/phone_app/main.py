@@ -159,7 +159,7 @@ class PhoneMirrorApp:
                 else:
                     adb_bridge.tap(self.serial, end_coords[0], end_coords[1])
             except Exception as exc:
-                self.root.after(0, lambda: self.status_var.set(f"Input failed: {exc}"))
+                self.root.after(0, lambda e=exc: self.status_var.set(f"Input failed: {e}"))
 
         threading.Thread(target=worker, daemon=True).start()
 
@@ -171,7 +171,7 @@ class PhoneMirrorApp:
             try:
                 adb_bridge.keyevent(self.serial, keycode)
             except Exception as exc:
-                self.root.after(0, lambda: self.status_var.set(f"Key failed: {exc}"))
+                self.root.after(0, lambda e=exc: self.status_var.set(f"Key failed: {e}"))
 
         threading.Thread(target=worker, daemon=True).start()
 
@@ -187,7 +187,7 @@ class PhoneMirrorApp:
             try:
                 adb_bridge.send_text(self.serial, content)
             except Exception as exc:
-                self.root.after(0, lambda: self.status_var.set(f"Text failed: {exc}"))
+                self.root.after(0, lambda e=exc: self.status_var.set(f"Text failed: {e}"))
 
         threading.Thread(target=worker, daemon=True).start()
 
